@@ -1,0 +1,479 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{calc,arrows.meta,positioning}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\decimalpoint
+\input{figuras/escena.tex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Simulaciones en Android -- Taller m\'odulo 10}
+\rhead{\small MiVigesimaQuintaApp}
+\cfoot{\thepage}
+
+\newtcolorbox{resultado}{colback=green!4,colframe=green!45!black,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt}
+\newtcolorbox{nota}{colback=yellow!6,colframe=orange!70!black,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt}
+
+\lstset{language=Java,basicstyle=\ttfamily\footnotesize,keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{green!45!black},stringstyle=\color{red!60!black},frame=single,
+  framerule=0.4pt,rulecolor=\color{black!30},breaklines=true,columns=fullflexible,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1}
+
+% vectores de fuerza en los DCL
+\tikzset{fuerza/.style={-{Stealth[length=2.6mm]}, line width=1.1pt},
+         fpeso/.style={fuerza, blue!70!black},
+         ften/.style={fuerza, red!75!black},
+         freac/.style={fuerza, green!45!black}}
+
+\newcommand{\D}{\mathcal{D}}
+
+\title{\textbf{Taller m\'odulo 10: MiVigesimaQuintaApp}\\[4pt]
+\large An\'alisis del modelo f\'isico de una m\'aquina de Atwood doble\\ a partir de la segunda ley de Newton}
+\author{Mateo Quiceno Zapata\\[2pt]
+\small Simulaciones en Android -- Universidad Nacional de Colombia, Sede Medell\'in}
+\date{Octubre de 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+Se estudia la din\'amica del sistema de la Figura~12A del m\'odulo 10: una cuerda (A) pasa por dos poleas fijas y une la masa $m_3$ con una polea m\'ovil P, y por P pasa una segunda cuerda (B) que une las masas $m_1$ y $m_2$. Se plantean las ligaduras cinem\'aticas impuestas por las cuerdas inextensibles, se dibujan los diagramas de cuerpo libre de \emph{cada masa y cada polea}, se aplica la segunda ley de Newton a cada uno y se resuelve el sistema en forma general. Luego se particulariza a los casos $m_1>m_2=m_3$, $m_2>m_1=m_3$, $m_3>m_1=m_2$ y $m_1=m_2=m_3$, y se describe c\'omo se implement\'o el modelo en la aplicaci\'on Android \textbf{MiVigesimaQuintaApp}.
+\end{abstract}
+
+\tableofcontents
+
+%=====================================================================
+\section{Descripci\'on del sistema e hip\'otesis}
+%=====================================================================
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.62]
+  \escena{1}
+\end{tikzpicture}
+\caption{Escena f\'isica (Figura 12A del m\'odulo) con el sistema de coordenadas de la Figura 12B: eje $Y$ vertical, positivo \textbf{hacia abajo}, con origen $O$ a la altura de los ejes de las poleas fijas.}
+\label{fig:escena}
+\end{figure}
+
+El sistema (Figura~\ref{fig:escena}) consta de:
+\begin{itemize}[nosep]
+  \item Dos poleas fijas (azules) de radio $R$ montadas sobre la torre amarilla.
+  \item Una polea m\'ovil P (verde) de radio $r$.
+  \item \textbf{Cuerda A} (tensi\'on $T_A$): sube desde el gancho de P, pasa por las dos poleas fijas y baja hasta $m_3$.
+  \item \textbf{Cuerda B} (tensi\'on $T_B$): une $m_1$ y $m_2$ pasando por la polea m\'ovil P.
+\end{itemize}
+
+\noindent\textbf{Hip\'otesis del modelo.}
+\begin{enumerate}[nosep]
+  \item Marco de referencia inercial: el piso (la torre y las poleas fijas est\'an en reposo respecto a \'el).
+  \item Poleas \textbf{ideales}: masa despreciable ($m_P=0$, momento de inercia $I=0$) y sin fricci\'on en el eje.
+  \item Cuerdas \textbf{inextensibles}, de masa despreciable y que no deslizan sobre las poleas.
+  \item Los bloques se tratan como part\'iculas que se mueven s\'olo verticalmente y \textbf{parten del reposo}.
+  \item Se desprecia la resistencia del aire. Se usa $g=9.8~\mathrm{m/s^2}$ y unidades SI.
+\end{enumerate}
+
+\noindent Como el eje $Y$ apunta hacia abajo, una aceleraci\'on \emph{positiva} significa que el cuerpo acelera hacia abajo y una \emph{negativa} que acelera hacia arriba. Las coordenadas de inter\'es son $y_1$, $y_2$, $y_3$ (centros de los bloques) y $y_P$ (centro de la polea m\'ovil).
+
+%=====================================================================
+\section{Cinem\'atica: ligaduras impuestas por las cuerdas}
+%=====================================================================
+
+\subsection{Cuerda A}
+Su longitud est\'a formada por el tramo vertical que baja a P, el arco sobre la polea fija izquierda, el tramo horizontal entre las poleas fijas, el arco sobre la polea fija derecha y el tramo vertical que baja a $m_3$:
+\begin{equation}
+L_A = (y_P - c_1) + \frac{\pi R}{2} + d + \frac{\pi R}{2} + (y_3 - c_2) = \text{constante},
+\end{equation}
+donde $d$ es la distancia entre los ejes de las poleas fijas y $c_1$, $c_2$ son constantes geom\'etricas (longitud del gancho y media altura del bloque). Por lo tanto
+\begin{equation}
+y_P + y_3 = \text{constante}
+\quad\Longrightarrow\quad
+\Delta y_P = -\Delta y_3,\qquad v_P = -v_3,\qquad a_P = -a_3 .
+\label{eq:ligA}
+\end{equation}
+
+\subsection{Cuerda B}
+Sus dos tramos verticales se miden \emph{desde la polea m\'ovil}, que tambi\'en se mueve:
+\begin{equation}
+L_B = (y_1 - y_P) + \pi r + (y_2 - y_P) + c_3 = \text{constante},
+\end{equation}
+de donde
+\begin{equation}
+y_1 + y_2 - 2y_P = \text{constante}
+\quad\Longrightarrow\quad
+\Delta y_1 + \Delta y_2 = 2\,\Delta y_P,\qquad v_1+v_2 = 2v_P,\qquad a_1 + a_2 = 2a_P .
+\label{eq:ligB}
+\end{equation}
+
+Combinando \eqref{eq:ligA} y \eqref{eq:ligB}:
+\begin{equation}
+\boxed{\,a_1 + a_2 = 2a_P = -2a_3\,}
+\label{eq:ligadura}
+\end{equation}
+El sistema tiene cuatro coordenadas y dos ligaduras, es decir, \textbf{dos grados de libertad}: el movimiento de la cuerda A (descrito por $y_3$) y el movimiento de la cuerda B \emph{respecto a} P.
+
+\subsection{Movimiento relativo a la polea m\'ovil}
+Las aceleraciones de $m_1$ y $m_2$ medidas desde P son $a_1' = a_1 - a_P$ y $a_2' = a_2 - a_P$. Por \eqref{eq:ligB}, $a_1' = -a_2' = \tfrac12(a_1 - a_2)$: respecto a P, lo que sube un bloque lo baja el otro, exactamente como en una m\'aquina de Atwood simple.
+
+\subsection{Desplazamientos angulares de las poleas}
+Como la cuerda no desliza, el arco recorrido por el borde de cada polea es igual a lo que avanza la cuerda sobre ella:
+\begin{align}
+\theta_{\text{fijas}} &= \frac{\Delta y_3}{R} \qquad \text{(ambas poleas fijas giran igual: las recorre la misma cuerda A)}, \label{eq:tetaf}\\
+\theta_P &= \frac{\Delta y_2 - \Delta y_P}{r} = \frac{\Delta y_2 - \Delta y_1}{2r} . \label{eq:tetaP}
+\end{align}
+La polea P gira \'unicamente si hay movimiento relativo de $m_1$ y $m_2$ respecto a ella.
+
+%=====================================================================
+\section{Din\'amica: diagramas de cuerpo libre y segunda ley de Newton}
+%=====================================================================
+
+Se aplica la segunda ley de Newton a cada uno de los seis cuerpos: las tres masas, la polea m\'ovil y las dos poleas fijas. Para las poleas se plantean, adem\'as, la ecuaci\'on de rotaci\'on alrededor de su eje.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.84]
+  % ---- m1
+  \begin{scope}[shift={(0,0)}]
+    \fill[black!85] (-0.3,-0.45) rectangle (0.3,0.45);
+    \node[white,font=\small] at (0,0) {$m_1$};
+    \draw[ften] (0,0.45) -- (0,1.9) node[above] {$T_B$};
+    \draw[fpeso] (0,-0.45) -- (0,-1.9) node[below] {$m_1 g$};
+    \node[font=\small\bfseries] at (0,-3.0) {(a) $m_1$};
+  \end{scope}
+  % ---- m2
+  \begin{scope}[shift={(3.2,0)}]
+    \fill[black!85] (-0.3,-0.45) rectangle (0.3,0.45);
+    \node[white,font=\small] at (0,0) {$m_2$};
+    \draw[ften] (0,0.45) -- (0,1.9) node[above] {$T_B$};
+    \draw[fpeso] (0,-0.45) -- (0,-1.9) node[below] {$m_2 g$};
+    \node[font=\small\bfseries] at (0,-3.0) {(b) $m_2$};
+  \end{scope}
+  % ---- m3
+  \begin{scope}[shift={(6.4,0)}]
+    \fill[black!85] (-0.3,-0.45) rectangle (0.3,0.45);
+    \node[white,font=\small] at (0,0) {$m_3$};
+    \draw[ften] (0,0.45) -- (0,2.3) node[above] {$T_A$};
+    \draw[fpeso] (0,-0.45) -- (0,-1.9) node[below] {$m_3 g$};
+    \node[font=\small\bfseries] at (0,-3.0) {(c) $m_3$};
+  \end{scope}
+  % ---- P
+  \begin{scope}[shift={(9.8,0)}]
+    \draw[green!45!black, line width=1.2pt] (0,0) circle (0.5);
+    \fill[green!45!black] (0,0) circle (0.06);
+    \node[green!45!black,font=\small\bfseries] at (0.0,-0.25) {P};
+    \draw[ften] (0,0.5) -- (0,2.3) node[above] {$T_A$};
+    \draw[ften] (-0.5,0) -- (-0.5,-1.6) node[below] {$T_B$};
+    \draw[ften] (0.5,0) -- (0.5,-1.6) node[below] {$T_B$};
+    \node[font=\small\bfseries] at (0,-3.0) {(d) Polea m\'ovil P};
+  \end{scope}
+  % ---- polea fija izquierda
+  \begin{scope}[shift={(2.2,-6.6)}]
+    \draw[blue!80!black, line width=1.2pt] (0,0) circle (0.5);
+    \fill[blue!80!black] (0,0) circle (0.06);
+    \draw[ften] (0,0.5) -- (1.6,0.5) node[right] {$T_A$};
+    \draw[ften] (-0.5,0) -- (-0.5,-1.6) node[below] {$T_A$};
+    \draw[freac] (0,0) -- (-1.2,1.2) node[above left, inner sep=1pt] {$\vec N_I$};
+    \node[font=\small\bfseries, align=center] at (0.2,-3.0) {(e) Polea fija izquierda};
+  \end{scope}
+  % ---- polea fija derecha
+  \begin{scope}[shift={(8.6,-6.6)}]
+    \draw[blue!80!black, line width=1.2pt] (0,0) circle (0.5);
+    \fill[blue!80!black] (0,0) circle (0.06);
+    \draw[ften] (0,0.5) -- (-1.6,0.5) node[left] {$T_A$};
+    \draw[ften] (0.5,0) -- (0.5,-1.6) node[below] {$T_A$};
+    \draw[freac] (0,0) -- (1.2,1.2) node[above right, inner sep=1pt] {$\vec N_D$};
+    \node[font=\small\bfseries, align=center] at (-0.2,-3.0) {(f) Polea fija derecha};
+  \end{scope}
+  % eje de referencia
+  \draw[-{Stealth[length=2.5mm]}, line width=0.8pt] (-1.5,1.6) -- (-1.5,0.4) node[below] {$+y$};
+\end{tikzpicture}
+\caption{Diagramas de cuerpo libre. Las tensiones (rojo) siempre tiran del cuerpo a lo largo de la cuerda; los pesos (azul) apuntan hacia $+y$. En las poleas ideales el peso es nulo; en las fijas aparece la reacci\'on del soporte (verde).}
+\label{fig:dcl}
+\end{figure}
+
+\subsection{Bloques}
+Con $+y$ hacia abajo, el peso entra con signo $+$ y la tensi\'on con signo $-$:
+\begin{align}
+m_1:\qquad & \textstyle\sum F_y = m_1 a_1 \;\Longrightarrow\; m_1 g - T_B = m_1 a_1, \label{eq:n1}\\
+m_2:\qquad & \textstyle\sum F_y = m_2 a_2 \;\Longrightarrow\; m_2 g - T_B = m_2 a_2, \label{eq:n2}\\
+m_3:\qquad & \textstyle\sum F_y = m_3 a_3 \;\Longrightarrow\; m_3 g - T_A = m_3 a_3. \label{eq:n3}
+\end{align}
+
+\subsection{Polea m\'ovil P}
+\textbf{Rotaci\'on} alrededor de su eje (los dos tramos de la cuerda B act\'uan a distancia $r$; llamamos $T_{B1}$ y $T_{B2}$ a las tensiones a cada lado):
+\begin{equation}
+\textstyle\sum\tau = I_P\,\alpha_P \;\Longrightarrow\; (T_{B2} - T_{B1})\,r = I_P\,\alpha_P = 0
+\;\Longrightarrow\; T_{B1} = T_{B2} = T_B ,
+\end{equation}
+porque la polea ideal tiene $I_P = 0$. Es decir, la tensi\'on es la misma a ambos lados de la polea, lo que justifica usar una sola $T_B$ en \eqref{eq:n1} y \eqref{eq:n2}.
+
+\noindent\textbf{Traslaci\'on} (hacia arriba tira $T_A$, hacia abajo los dos tramos de $T_B$ y su peso):
+\begin{equation}
+m_P g + 2T_B - T_A = m_P\, a_P \;\xrightarrow{\;m_P\,=\,0\;}\; \boxed{\,T_A = 2\,T_B\,}
+\label{eq:nP}
+\end{equation}
+Aunque P acelera, al no tener masa la fuerza neta sobre ella debe ser cero.
+
+\subsection{Poleas fijas}
+\textbf{Rotaci\'on:} igual que para P, $I=0$ implica que la tensi\'on de la cuerda A es la misma a ambos lados de cada polea fija, as\'i que toda la cuerda A tiene una \'unica tensi\'on $T_A$.
+
+\noindent\textbf{Traslaci\'on:} como las poleas fijas no se mueven ($\vec a = 0$), el soporte debe equilibrar las dos tensiones:
+\begin{align}
+\text{Izquierda:}\quad & \vec N_I + T_A\,\hat\imath + T_A\,\hat\jmath_{(+y)} = 0 \;\Longrightarrow\; \vec N_I = (-T_A,\,-T_A), \quad |\vec N_I| = \sqrt2\,T_A,\\
+\text{Derecha:}\quad & \vec N_D - T_A\,\hat\imath + T_A\,\hat\jmath_{(+y)} = 0 \;\Longrightarrow\; \vec N_D = (+T_A,\,-T_A), \quad |\vec N_D| = \sqrt2\,T_A,
+\end{align}
+(componentes $(x,y)$ con $+y$ hacia abajo). Cada soporte empuja a $45^\circ$ hacia arriba y hacia afuera. Entre los dos sostienen verticalmente $2T_A$, que es lo que soporta la torre.
+
+%=====================================================================
+\section{Soluci\'on general}
+%=====================================================================
+
+Hay seis inc\'ognitas ($a_1,a_2,a_3,a_P,T_A,T_B$) y seis ecuaciones: \eqref{eq:n1}, \eqref{eq:n2}, \eqref{eq:n3}, \eqref{eq:nP} y las dos ligaduras \eqref{eq:ligA}--\eqref{eq:ligB}.
+
+\noindent\textbf{Paso 1.} Despejar las aceleraciones en t\'erminos de $T_B$ usando \eqref{eq:nP}:
+\begin{equation}
+a_1 = g - \frac{T_B}{m_1}, \qquad a_2 = g - \frac{T_B}{m_2}, \qquad a_3 = g - \frac{2T_B}{m_3}.
+\end{equation}
+
+\noindent\textbf{Paso 2.} Sustituir en la ligadura \eqref{eq:ligadura}, $a_1 + a_2 = -2a_3$:
+\begin{equation}
+2g - T_B\left(\frac{1}{m_1} + \frac{1}{m_2}\right) = -2g + \frac{4T_B}{m_3}
+\;\Longrightarrow\;
+T_B = \frac{4g}{\dfrac{1}{m_1} + \dfrac{1}{m_2} + \dfrac{4}{m_3}} .
+\end{equation}
+
+\noindent\textbf{Paso 3.} Multiplicando numerador y denominador por $m_1m_2m_3$ y definiendo
+\begin{equation}
+\D \equiv 4m_1m_2 + m_3(m_1 + m_2),
+\end{equation}
+se obtienen los resultados finales:
+
+\begin{resultado}
+\vspace{-8pt}
+\begin{align}
+T_B &= \frac{4\,m_1m_2m_3}{\D}\,g, & T_A &= 2T_B = \frac{8\,m_1m_2m_3}{\D}\,g, \label{eq:T}\\[4pt]
+a_1 &= \frac{4m_1m_2 + m_1m_3 - 3m_2m_3}{\D}\,g, & a_2 &= \frac{4m_1m_2 + m_2m_3 - 3m_1m_3}{\D}\,g, \label{eq:a12}\\[4pt]
+a_3 &= \frac{m_3(m_1+m_2) - 4m_1m_2}{\D}\,g, & a_P &= -a_3 = \frac{4m_1m_2 - m_3(m_1+m_2)}{\D}\,g. \label{eq:a3}
+\end{align}
+\end{resultado}
+
+\subsection{Interpretaci\'on: masa efectiva}
+Definiendo la \emph{masa efectiva} del subsistema inferior (P, $m_1$ y $m_2$)
+\begin{equation}
+M_{\text{ef}} = \frac{4m_1m_2}{m_1 + m_2}\qquad(\le m_1+m_2),
+\end{equation}
+se cumple $\D = (m_1+m_2)(m_3 + M_{\text{ef}})$, y las expresiones de $m_3$ toman la forma de una \textbf{m\'aquina de Atwood simple} entre $m_3$ y $M_{\text{ef}}$:
+\begin{equation}
+a_3 = \frac{m_3 - M_{\text{ef}}}{m_3 + M_{\text{ef}}}\,g, \qquad T_A = \frac{2\,m_3M_{\text{ef}}}{m_3 + M_{\text{ef}}}\,g .
+\end{equation}
+Por eso \textbf{no basta comparar $m_3$ con $m_1+m_2$}: si $m_1\neq m_2$ los bloques de abajo ``pesan'' menos sobre la cuerda A porque est\'an acelerando uno respecto al otro. Solo si $m_1 = m_2$ se tiene $M_{\text{ef}} = m_1 + m_2$.
+
+\subsection{Aceleraciones relativas a P}
+\begin{equation}
+a_1' = a_1 - a_P = \frac{2m_3(m_1 - m_2)}{\D}\,g = \frac{m_1 - m_2}{m_1 + m_2}\,(g - a_P), \qquad a_2' = -a_1' .
+\end{equation}
+Visto desde P, el par $m_1$--$m_2$ es una m\'aquina de Atwood simple en una ``gravedad efectiva'' $g_{\text{ef}} = g - a_P$ (marco no inercial).
+
+\subsection{Comprobaciones}
+\begin{itemize}[nosep]
+  \item \textbf{Ligadura:} sumando \eqref{eq:a12}, $a_1 + a_2 = \tfrac{8m_1m_2 - 2m_3(m_1+m_2)}{\D}g = 2a_P$. \checkmark
+  \item \textbf{Unidades:} todas las aceleraciones son (masa$^2$/masa$^2$)$\cdot g$ y las tensiones (masa$^3$/masa$^2$)$\cdot g$, es decir, m/s$^2$ y N. \checkmark
+  \item \textbf{L\'imite $m_3\to 0$:} $T_B\to0$, $a_1=a_2=g$ (ca\'ida libre) y $a_3 = g$. \checkmark
+  \item \textbf{L\'imite $m_1\to 0$:} $T_B\to 0$, $m_2$ y $m_3$ caen libremente ($a_2=a_3=g$), P sube con $a_P=-g$ y la ligadura obliga a $a_1 = 2a_P - a_2 = -3g$. \checkmark
+  \item \textbf{Equilibrio est\'atico} ($a_1=a_2=a_3=0$): restando las condiciones $a_1=0$ y $a_2=0$ se obtiene $4m_3(m_1-m_2)=0$, luego $m_1 = m_2 = m$ y entonces $m_3 = 2m$.
+  \item \textbf{Energ\'ia:} la potencia total de las tensiones es $-T_Bv_1 - T_Bv_2 - T_Av_3 = -T_B(v_1+v_2) + 2T_Bv_P = 0$ por la ligadura; las cuerdas no hacen trabajo neto y se conserva la energ\'ia mec\'anica. \checkmark
+\end{itemize}
+
+%=====================================================================
+\section{Casos principales}
+%=====================================================================
+
+En cada caso se escriben las masas en funci\'on de una masa de referencia $m$ y un factor $k>1$.
+
+\subsection{Caso 1: $m_1 > m_2 = m_3$}
+Sea $m_2 = m_3 = m$ y $m_1 = k\,m$ con $k>1$. Entonces $\D = m^2(5k+1)$ y
+\begin{equation}
+\begin{gathered}
+a_1 = \frac{5k-3}{5k+1}\,g,\quad a_2 = \frac{k+1}{5k+1}\,g,\quad a_3 = -\frac{3k-1}{5k+1}\,g,\quad a_P = \frac{3k-1}{5k+1}\,g,\\
+T_B = \frac{4k}{5k+1}\,mg,\qquad T_A = \frac{8k}{5k+1}\,mg .
+\end{gathered}
+\end{equation}
+\textbf{An\'alisis.}
+\begin{itemize}[nosep]
+  \item $a_3<0$: $m_3$ \textbf{sube} y la polea P \textbf{baja} ($M_{\text{ef}} = \tfrac{4k}{k+1}m > m$).
+  \item $a_1 > 0$ y $a_2 > 0$: \textbf{ambos} bloques de abajo bajan respecto al piso. Sin embargo, respecto a P, $a_2' = -\tfrac{2(k-1)}{5k+1}g < 0$: $m_2$ \emph{sube} respecto a la polea m\'ovil mientras $m_1$ baja. La polea P gira en sentido antihorario.
+  \item $a_1 > a_P > a_2$.
+  \item L\'imites: si $k\to1$ se recupera el caso 4; si $k\to\infty$, $a_1\to g$, $a_2\to g/5$, $a_3\to -3g/5$, $T_B\to \tfrac45 mg$.
+\end{itemize}
+
+\subsection{Caso 2: $m_2 > m_1 = m_3$}
+Por la simetr\'ia del sistema respecto al intercambio $m_1\leftrightarrow m_2$ (ambos cuelgan de la misma cuerda B), basta intercambiar $a_1$ y $a_2$ del caso 1. Con $m_1 = m_3 = m$, $m_2 = k\,m$:
+\begin{equation}
+\begin{gathered}
+a_1 = \frac{k+1}{5k+1}\,g,\quad a_2 = \frac{5k-3}{5k+1}\,g,\quad a_3 = -\frac{3k-1}{5k+1}\,g,\quad a_P = \frac{3k-1}{5k+1}\,g,\\
+T_B = \frac{4k}{5k+1}\,mg,\qquad T_A = \frac{8k}{5k+1}\,mg .
+\end{gathered}
+\end{equation}
+Ahora es $m_2$ el que baja m\'as r\'apido; respecto a P, $m_1$ sube y la polea P gira en sentido horario. $m_3$ y P se comportan exactamente igual que en el caso 1.
+
+\subsection{Caso 3: $m_3 > m_1 = m_2$}
+Sea $m_1 = m_2 = m$ y $m_3 = k\,m$ con $k>1$. Ahora $M_{\text{ef}} = 2m$ y $\D = 2m^2(k+2)$:
+\begin{equation}
+a_1 = a_2 = a_P = \frac{2-k}{k+2}\,g,\qquad a_3 = \frac{k-2}{k+2}\,g,\qquad T_B = \frac{2k}{k+2}\,mg,\qquad T_A = \frac{4k}{k+2}\,mg .
+\end{equation}
+\textbf{An\'alisis.}
+\begin{itemize}[nosep]
+  \item Como $m_1=m_2$, $a_1'=a_2'=0$: los bloques de abajo \textbf{no se mueven respecto a P} y la polea m\'ovil \textbf{no gira}; el conjunto P--$m_1$--$m_2$ act\'ua como una sola masa $2m$.
+  \item El sistema equivale a una m\'aquina de Atwood simple entre $m_3=km$ y $2m$, lo que da tres sub-casos:
+  \begin{itemize}[nosep]
+    \item \textbf{3a}, $1<k<2$: $a_3<0$, \emph{$m_3$ sube aunque es m\'as pesado que cada uno de los otros bloques}, porque es m\'as liviano que su suma.
+    \item \textbf{Equilibrio}, $k = 2$: todas las aceleraciones son nulas; $T_B = mg$ y $T_A = 2mg$.
+    \item \textbf{3b}, $k>2$: $a_3>0$, $m_3$ baja y el conjunto P--$m_1$--$m_2$ sube.
+  \end{itemize}
+  \item L\'imite $k\to\infty$: $a_3\to g$, $a_P\to-g$, $T_B\to 2mg$.
+\end{itemize}
+
+\subsection{Caso 4: $m_1 = m_2 = m_3 = m$}
+Es el caso $k=1$ de cualquiera de los anteriores:
+\begin{equation}
+a_1 = a_2 = a_P = \frac{g}{3},\qquad a_3 = -\frac{g}{3},\qquad T_B = \frac{2}{3}mg,\qquad T_A = \frac43 mg .
+\end{equation}
+Aunque las tres masas son iguales, el sistema \textbf{no est\'a en equilibrio}: el lado izquierdo sostiene $2m$ contra $m$ del lado derecho, as\'i que $m_3$ sube con $g/3$ y el conjunto P--$m_1$--$m_2$ baja con $g/3$ sin que P gire.
+
+\subsection{Resumen num\'erico}
+La Tabla~\ref{tab:casos} muestra los valores para las combinaciones de masas que trae precargadas el bot\'on \textsf{CASOS} de la aplicaci\'on ($g=9.8~\mathrm{m/s^2}$; signo $+$ = hacia abajo).
+
+\begin{table}[H]
+\centering
+\caption{Resultados num\'ericos de los casos de estudio.}
+\label{tab:casos}
+\small
+\begin{tabular}{lccccccccc}
+\toprule
+Caso & $m_1$ & $m_2$ & $m_3$ & $a_1$ & $a_2$ & $a_3$ & $a_P$ & $T_B$ & $T_A$\\
+ & (kg) & (kg) & (kg) & (m/s$^2$) & (m/s$^2$) & (m/s$^2$) & (m/s$^2$) & (N) & (N)\\
+\midrule
+1: $m_1>m_2=m_3$ & 10 & 5 & 5 & 6.236 & 2.673 & $-4.455$ & 4.455 & 35.64 & 71.27\\
+2: $m_2>m_1=m_3$ & 5 & 10 & 5 & 2.673 & 6.236 & $-4.455$ & 4.455 & 35.64 & 71.27\\
+3a: $m_3>m_1=m_2$ ($k<2$) & 5 & 5 & 8 & 1.089 & 1.089 & $-1.089$ & 1.089 & 43.56 & 87.11\\
+3b: $m_3>m_1=m_2$ ($k>2$) & 5 & 5 & 15 & $-1.960$ & $-1.960$ & 1.960 & $-1.960$ & 58.80 & 117.60\\
+4: $m_1=m_2=m_3$ & 5 & 5 & 5 & 3.267 & 3.267 & $-3.267$ & 3.267 & 32.67 & 65.33\\
+Equilibrio ($m_3=2m$) & 5 & 5 & 10 & 0 & 0 & 0 & 0 & 49.00 & 98.00\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.8cm},
+  width=0.47\textwidth, height=6.2cm, xmin=1, xmax=6, domain=1:6, samples=80,
+  xlabel={$k$}, grid=major, grid style={black!12}, legend style={font=\scriptsize, at={(0.98,0.33)}, anchor=east},
+  every axis plot/.append style={line width=1.1pt}]
+\nextgroupplot[title={\small Caso 1: $m_1=km$, $m_2=m_3=m$}, ylabel={$a/g$}, ymin=-0.8, ymax=1]
+  \addplot[red!80!black] {(5*x-3)/(5*x+1)}; \addlegendentry{$a_1$}
+  \addplot[blue!80!black] {(x+1)/(5*x+1)}; \addlegendentry{$a_2$}
+  \addplot[black, dashed] {-(3*x-1)/(5*x+1)}; \addlegendentry{$a_3$}
+  \addplot[green!50!black, dotted] {(3*x-1)/(5*x+1)}; \addlegendentry{$a_P$}
+\nextgroupplot[title={\small Caso 3: $m_1=m_2=m$, $m_3=km$}, ylabel={$a/g$}, ymin=-0.8, ymax=0.8, legend style={at={(0.98,0.5)}, anchor=east}]
+  \addplot[red!80!black] {(2-x)/(x+2)}; \addlegendentry{$a_1=a_2=a_P$}
+  \addplot[black, dashed] {(x-2)/(x+2)}; \addlegendentry{$a_3$}
+  \draw[densely dotted] (axis cs:2,-0.8) -- (axis cs:2,0.8) node[pos=0.9, right, font=\scriptsize] {equilibrio};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Aceleraciones adimensionales en funci\'on del cociente de masas $k$. El caso 2 coincide con el caso 1 intercambiando $a_1\leftrightarrow a_2$; el caso 4 es el punto $k=1$.}
+\label{fig:graficas}
+\end{figure}
+
+%=====================================================================
+\section{Ecuaciones de movimiento}
+%=====================================================================
+Como todas las aceleraciones son constantes y los bloques parten del reposo ($v_{0i}=0$), cada cuerpo realiza un MUA:
+\begin{equation}
+y_i(t) = y_{0i} + \tfrac12\,a_i\,t^2,\qquad v_i(t) = a_i\,t,\qquad \Delta y_i(t) = \tfrac12\,a_i\,t^2,\qquad i\in\{1,2,3,P\},
+\end{equation}
+y las poleas giran seg\'un \eqref{eq:tetaf} y \eqref{eq:tetaP}. En la aplicaci\'on se usan las posiciones iniciales
+$y_{0P} = 0.60$~m, $y_{03} = 0.60$~m, $y_{01} = 0.84$~m y $y_{02} = 1.00$~m, con el piso en $y = 1.56$~m.
+
+%=====================================================================
+\section{Implementaci\'on en MiVigesimaQuintaApp}
+%=====================================================================
+
+\subsection{Estructura (patr\'on MVC)}
+Se reutiliz\'o la arquitectura de MiVigesimaTerceraApp y la librer\'ia \texttt{simulphysics}:
+\begin{itemize}[nosep]
+  \item \texttt{modelo.ModeloFisico}: implementa las ecuaciones \eqref{eq:T}--\eqref{eq:a3}, el MUA y los \'angulos de las poleas.
+  \item \texttt{datos.AlmacenDatosRAM}: variables p\'ublicas est\'aticas con masas, aceleraciones, tensiones, posiciones y desplazamientos (en metros y p\'ixeles).
+  \item \texttt{controlador.ActividadControladora}: construye la GUI (pizarra 80~\%, controles 20~\%), crea los objetos de laboratorio (2 poleas fijas, polea m\'ovil, 5 tramos de cuerda, 3 masas, torre y piso) y los actualiza.
+  \item \texttt{controlador.HiloAnimacion}: hilo que avanza el tiempo ($\Delta t = 4$~ms de f\'isica cada 20~ms reales, c\'amara lenta $\times5$) y vigila los l\'imites.
+  \item \texttt{vista.Pizarra} y \texttt{vista.CR}: dibujo responsivo de la escena, del eje $Y$ graduado y del panel de valores.
+\end{itemize}
+
+\subsection{N\'ucleo del modelo}
+\begin{lstlisting}
+float D = 4 * m1 * m2 + m3 * (m1 + m2);
+float a1 = g * (4 * m1 * m2 + m1 * m3 - 3 * m2 * m3) / D;
+float a2 = g * (4 * m1 * m2 + m2 * m3 - 3 * m1 * m3) / D;
+float a3 = g * (m3 * (m1 + m2) - 4 * m1 * m2) / D;
+float aP = -a3;
+float T_B = 4 * g * m1 * m2 * m3 / D;
+float T_A = 2 * T_B;
+float d1 = 0.5f * a1 * tiempo * tiempo;   // igual para d2, d3, dP
+float teta_fijas = (float) Math.toDegrees(f * d3 / radio);
+float teta_P = (float) Math.toDegrees(f * (d2 - dP) / radio_P);
+\end{lstlisting}
+
+\subsection{Escala}
+Siguiendo la ayuda del taller (Figura 12B), el 100~\% del alto de la pizarra en posici\'on \emph{landscape} equivale a 2~m:
+\begin{equation}
+f_{\,\mathrm{m}\to\mathrm{px}} = \frac{\text{alto en p\'ixeles}}{2~\mathrm{m}},\qquad f_{\,\mathrm{px}\to\mathrm{m}} = \frac{2~\mathrm{m}}{\text{alto en p\'ixeles}} .
+\end{equation}
+El origen $O$ se ubica al 12~\% del alto (a la altura de los ejes de las poleas fijas) y el eje $Y$ se dibuja graduado cada 0.2~m.
+
+\subsection{L\'imites (Nota 1 del taller)}
+Con $h$ la altura de un bloque ($0.12$~m), $R = 0.08$~m, $r = 0.06$~m, el gancho de P a $1.2r$ sobre su centro, $y_{\text{piso}} = 1.56$~m y un margen $\varepsilon = 0.01$~m, la animaci\'on \textbf{se reinicia} (vuelve a $t=0$) en cuanto se viola alguna de estas condiciones:
+\begin{align*}
+&y_3 - \tfrac h2 > R + \varepsilon \;\;(\text{$m_3$ no toca la polea fija}), && y_3 + \tfrac h2 < y_{\text{piso}} - \varepsilon,\\
+&y_P - 1.2r > R + \varepsilon \;\;(\text{P no toca la polea fija}), && y_{1,2} - \tfrac h2 > y_P + r + \varepsilon \;\;(\text{no tocan P}),\\
+&y_{1,2} + \tfrac h2 < y_{\text{piso}} - \varepsilon .
+\end{align*}
+En el caso de equilibrio, en el que nada se mueve, la animaci\'on se repite cada 3~s de tiempo simulado.
+
+\subsection{Uso}
+\begin{itemize}[nosep]
+  \item Tres barras deslizantes cambian $m_1$, $m_2$ y $m_3$ entre 1 y 20~kg (s\'olo con la simulaci\'on detenida).
+  \item El bot\'on \textsf{CASOS} recorre las combinaciones de la Tabla~\ref{tab:casos}; el panel indica a qu\'e caso corresponden las masas actuales.
+  \item \textsf{EMPEZAR}/\textsf{NUEVO} inicia o reinicia; \textsf{PAUSAR}/\textsf{CONTINUAR} congela la animaci\'on.
+  \item El panel muestra $t$, $a_1$, $a_2$, $a_3$, $a_P$, las tensiones de las cuerdas inferior ($T_B$) y superior ($T_A$), las posiciones $y_1,y_2,y_3,y_P$ y los desplazamientos $\Delta y_1,\Delta y_2,\Delta y_3,\Delta y_P$.
+\end{itemize}
+
+%=====================================================================
+\section{Conclusiones}
+%=====================================================================
+\begin{enumerate}[nosep]
+  \item Plantear la segunda ley de Newton para \emph{cada} cuerpo, incluidas las poleas, muestra que las poleas ideales s\'olo sirven para fijar relaciones entre tensiones: igualdad a ambos lados (rotaci\'on con $I=0$) y $T_A = 2T_B$ (traslaci\'on de P con $m_P=0$).
+  \item Las ligaduras $a_P = -a_3$ y $a_1 + a_2 = 2a_P$ cierran el sistema y permiten resolverlo en forma cerrada.
+  \item Para la cuerda superior, el subsistema inferior se comporta como una masa efectiva $M_{\text{ef}} = 4m_1m_2/(m_1+m_2)$. Por eso $m_3$ puede subir aun siendo m\'as pesado que cada bloque (caso 3a), y con tres masas iguales el sistema no queda en equilibrio (caso 4).
+  \item El \'unico equilibrio posible es $m_1 = m_2 = m_3/2$.
+\end{enumerate}
+
+\end{document}

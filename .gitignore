@@ -1,0 +1,29 @@
+# Only the app projects, their docs and the icons are published
+/entregas/
+/material_curso/
+/variantes_sin_icono/
+/otros/
+
+# Android / Gradle build output and IDE state
+build/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+local.properties
+.externalNativeBuild/
+.cxx/
+captures/
+
+# Binaries and archives
+*.apk
+*.aab
+*.zip
+*.hprof
+
+# LaTeX intermediate files
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz

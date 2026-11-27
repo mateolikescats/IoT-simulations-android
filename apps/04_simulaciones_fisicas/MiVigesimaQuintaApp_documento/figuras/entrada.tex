@@ -1,0 +1,16 @@
+\documentclass[tikz,border=6mm]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{calc,arrows.meta}
+\input{escena.tex}
+\begin{document}
+\begin{tikzpicture}
+  \fill[white] (-3.2,-12.2) rectangle (7.4,3.4);
+  \node[font=\huge\bfseries, text=green!45!black] at (2.1,2.6) {MiVigesimaQuintaApp};
+  \node[font=\Large] at (2.1,1.6) {M\'aquina de Atwood doble};
+  \escena{0}
+  \node[font=\large] at (2.1,-9.5) {Simulaci\'on con la segunda ley de Newton};
+  \node[font=\large] at (2.1,-10.4) {Mateo Quiceno Zapata};
+  \node[font=\normalsize, text=black!70] at (2.1,-11.3) {Universidad Nacional de Colombia -- Sede Medell\'in};
+\end{tikzpicture}
+\end{document}
